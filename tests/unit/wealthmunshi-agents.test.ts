@@ -39,7 +39,7 @@ describe("Wealth Munshi agents", () => {
     const prompt = wealthMunshiCallbackAgent.instructions(ctx(BRIEF));
     expect(prompt).toMatch(/Hello, am I speaking with Sandeep\?/);
     expect(prompt).toMatch(/This is Ananya, Wealth Munshi's AI assistant/);
-    expect(prompt).toMatch(/you asked Wealth Munshi for a call a minute ago, at 8:14 pm, about starting a sip/);
+    expect(prompt).toMatch(/you asked Wealth Munshi for a call a minute ago, at 8:14 pm, about starting a SIP/);
     expect(prompt).toMatch(/our office has closed for the evening/);
     expect(prompt).toMatch(/This call is recorded/);
     expect(prompt).toMatch(/with your relationship manager, Swetha R\./);

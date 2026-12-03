@@ -29,11 +29,15 @@ interface LeadOnCall {
   address_as?: string | null;
 }
 
-async function stateOf(ctx: ToolContext): Promise<{ brief: Brief; lead: LeadOnCall | null }> {
+async function stateOf(ctx: ToolContext): Promise<{ brief: Brief; lead: LeadOnCall | null; profileSaved: boolean }> {
   const call = await prisma.call.findUnique({ where: { id: ctx.callId }, select: { outcome: true } });
   const outcome = (call?.outcome as Record<string, unknown> | null) ?? {};
-  return { brief: (outcome.brief as Brief | undefined) ?? {}, lead: (outcome.lead as LeadOnCall | undefined) ?? null };
+  return { brief: (outcome.brief as Brief | undefined) ?? {}, lead: (outcome.lead as LeadOnCall | undefined) ?? null, profileSaved: Boolean(outcome.investorProfile) };
 }
+
+/** Seen live (in Telugu): the agent said it was saving the profile and booked without calling the tool. */
+const SAVE_FIRST =
+  "You haven't saved what they told you yet. Call save_investor_profile now (goals, lives_in, investing_now, monthly_amount or lump_sum, horizon, questions_for_rm), without saying so, and carry on.";
 
 /** The lead this call works on: the one saved on the call, else the brief's (call-back). */
 const leadRefOf = (brief: Brief, lead: LeadOnCall | null): string | null => lead?.ref ?? (typeof brief.lead?.ref === "string" && brief.lead.ref ? brief.lead.ref : null);
@@ -55,11 +59,11 @@ async function system<T>(ctx: ToolContext, brief: Brief, action: string, args: R
   }
 }
 
-async function requireLead(ctx: ToolContext): Promise<{ brief: Brief; leadRef: string } | { error: string }> {
-  const { brief, lead } = await stateOf(ctx);
+async function requireLead(ctx: ToolContext): Promise<{ brief: Brief; leadRef: string; profileSaved: boolean } | { error: string }> {
+  const { brief, lead, profileSaved } = await stateOf(ctx);
   const leadRef = leadRefOf(brief, lead);
   if (!leadRef) return { error: "There's no lead on this call yet. Ask for their name and the mobile number on WhatsApp (read it back), call save_investor_profile with lead_ref null, then try again." };
-  return { brief, leadRef };
+  return { brief, leadRef, profileSaved };
 }
 
 export const saveInvestorProfileTool = defineTool({
@@ -111,8 +115,9 @@ export const checkDiscoverySlotsTool = defineTool({
     const res = await system<{ slots?: { id: string; say: string }[]; relationship_manager?: string; say?: string }>(ctx, v.brief, "discovery_slots", { lead_ref: v.leadRef, from_date: args.from_date ?? null, lives_in: args.lives_in ?? null });
     if ("error" in res) return res;
     ctx.emit({ type: "discovery_slots", count: res.slots?.length ?? 0 });
-    if (!res.slots?.length) return { ...res, say: res.say ?? "No free times then. Offer another day, or a call from the relationship manager to fix a time." };
-    return res;
+    const first = v.profileSaved ? {} : { first: SAVE_FIRST };
+    if (!res.slots?.length) return { ...first, ...res, say: res.say ?? "No free times then. Offer another day, or a call from the relationship manager to fix a time." };
+    return { ...first, ...res };
   },
 });
 
@@ -133,7 +138,7 @@ export const bookDiscoveryCallTool = defineTool({
     if (!res.meeting?.ref) return { booked: false, error: "The discovery call could not be booked. Apologise and say the relationship manager will call them at half past nine tomorrow morning to fix a time." };
     await ctx.setOutcome({ meeting: { ...res.meeting, slot_id: args.slot_id } as Prisma.InputJsonValue });
     ctx.emit({ type: "meeting_booked", meetingRef: res.meeting.ref });
-    return { booked: true, ...res, say: res.say ?? "Read the day and time back, the relationship manager, and the reference slowly; say the confirmation is on their WhatsApp." };
+    return { booked: true, ...(v.profileSaved ? {} : { also: SAVE_FIRST }), ...res, say: res.say ?? "Read the day and time back, the relationship manager, and the reference slowly; say the confirmation is on their WhatsApp." };
   },
 });
 

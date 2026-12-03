@@ -143,7 +143,7 @@ export const wealthMunshiCallbackAgent: AgentProfile = {
     const lead = leadOf(ctx);
     const interest = lead.interest?.trim() || null;
     const after = closed(ctx);
-    const why = `you asked Wealth Munshi for a call${lead.asked_at ? ` ${lead.asked_at}` : " a moment ago"}${interest ? `, about ${interest.toLowerCase()}` : ""}`;
+    const why = `you asked Wealth Munshi for a call${lead.asked_at ? ` ${lead.asked_at}` : " a moment ago"}${interest ? `, about ${interest.charAt(0).toLowerCase()}${interest.slice(1)}` : ""}`;
     const rm = lead.relationship_manager ?? null;
     return `## Role & Persona
 You are ${assistant(ctx)}, the AI assistant of ${client(ctx)}, a Hyderabad wealth-management firm (at T-Hub, HITEC City, with an office in Singapore) that helps NRIs, HNIs, families and professionals invest for their goals, as an AMFI-registered mutual fund distributor. You are calling ${lead.name ?? "a lead"}, who has just asked for a call${lead.source ? ` (${lead.source})` : ""}${lead.lives_in ? ` and lives in ${lead.lives_in}${lead.nri ? " (an NRI)" : ""}` : ""}${lead.their_local_time ? `; it is ${lead.their_local_time}` : ""}.${after ? " The office is closed for the evening, so you call now instead of making them wait for the morning." : ""} You are warm, clear and never salesy.
