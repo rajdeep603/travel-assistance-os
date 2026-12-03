@@ -83,6 +83,12 @@ const LABELS: Record<string, [activity: string, chip: string]> = {
   send_whatsapp_info: ["Sending the details on WhatsApp", "WhatsApp sent"],
   record_lead_call: ["Recording how the call ended", "Lead call"],
   hand_to_sales_manager: ["Handing over to a relationship manager", "Handover"],
+  save_investor_profile: ["Recording the profile in Wealth Munshi's CRM", "Profile saved"],
+  check_discovery_slots: ["Checking the relationship manager's calendar", "Discovery-call times"],
+  book_discovery_call: ["Booking the discovery call", "Discovery call booked"],
+  send_whatsapp_followup: ["Sending the details on WhatsApp", "WhatsApp sent"],
+  record_investor_call: ["Recording how the call ended", "Call outcome"],
+  hand_to_relationship_manager: ["Handing over to the relationship team", "Handover"],
   transfer_to_human: ["Handing over to a person", "Handover"],
   end_call: ["Ending the call", "Call ended"],
 };

@@ -6,6 +6,7 @@ import { CMPDH_TOOLS } from "./cmpdh";
 import { HAS_TOOLS } from "./has";
 import { HERO_TOOLS } from "./hero";
 import { ORGANO_TOOLS } from "./organo";
+import { WEALTHMUNSHI_TOOLS } from "./wealthmunshi";
 import { MSH_TOOLS } from "./msh";
 import { MSH_PROVIDER_TOOLS } from "./msh-provider";
 import { TPA_TOOLS } from "./tpa";
@@ -70,6 +71,7 @@ const ALL_TOOLS: VoiceTool[] = [
   ...HAS_TOOLS,
   ...HERO_TOOLS,
   ...ORGANO_TOOLS,
+  ...WEALTHMUNSHI_TOOLS,
   ...CMPDH_TOOLS,
   ...TELEHEALTH_TOOLS,
   lookupCaseTool,
