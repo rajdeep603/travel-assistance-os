@@ -40,7 +40,10 @@ describe("Wealth Munshi agents", () => {
     expect(prompt).toMatch(/Hello, am I speaking with Sandeep\?/);
     expect(prompt).toMatch(/This is Ananya, Wealth Munshi's AI assistant/);
     expect(prompt).toMatch(/you asked Wealth Munshi for a call a minute ago, at 8:14 pm, about starting a SIP/);
-    expect(prompt).toMatch(/our office has closed for the evening/);
+    expect(prompt).toMatch(/I'm calling because you asked Wealth Munshi for a call a minute ago, at 8:14 pm, about starting a SIP\. This call is recorded\./);
+    expect(prompt).not.toMatch(/office has closed|ఆఫీసు ఈ రోజుకి మూసేశారు|ऑफिस आज के लिए बंद/);
+    expect(prompt).toMatch(/Never say that the office is closed/);
+    expect(prompt).toMatch(/natural Indian accent/);
     expect(prompt).toMatch(/This call is recorded/);
     expect(prompt).toMatch(/with your relationship manager, Swetha R\./);
     expect(prompt).not.toContain("wealthmunshi.example");
@@ -69,10 +72,9 @@ describe("Wealth Munshi agents", () => {
 
   it("the evening line greets with the disclosure, logs clients' requests and records a caller before booking", () => {
     const prompt = wealthMunshiEveningLineAgent.instructions(ctx({ ...BRIEF, lead: undefined, call_reason: undefined }));
-    expect(prompt).toMatch(/Thank you for calling Wealth Munshi\. Our office has closed for the day\. I'm Ananya, Wealth Munshi's AI assistant, and this call is recorded/);
+    expect(prompt).toMatch(/Thank you for calling Wealth Munshi\. I'm Ananya, Wealth Munshi's AI assistant, and this call is recorded/);
+    expect(prompt).not.toMatch(/office has closed|ఆఫీసు ఈ రోజుకి మూసేశారు|ऑफिस आज के लिए बंद/);
     expect(prompt).toMatch(/existing_client_service/);
     expect(prompt).toMatch(/save_investor_profile with lead_ref null/);
-    // In office hours (everyone busy) there's no "closed" line.
-    expect(wealthMunshiEveningLineAgent.instructions(ctx({ ...BRIEF, lead: undefined, office: "Open now, but every relationship manager is on calls." }))).not.toMatch(/Our office has closed/);
   });
 });
