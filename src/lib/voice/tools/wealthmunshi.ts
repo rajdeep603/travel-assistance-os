@@ -37,7 +37,7 @@ async function stateOf(ctx: ToolContext): Promise<{ brief: Brief; lead: LeadOnCa
 
 /** Seen live (in Telugu): the agent said it was saving the profile and booked without calling the tool. */
 const SAVE_FIRST =
-  "You haven't saved what they told you yet. Call save_investor_profile now (goals, lives_in, investing_now, monthly_amount or lump_sum, horizon, questions_for_rm), without saying so, and carry on.";
+  "Also call save_investor_profile now with what they have told you (goals, lives_in, investing_now, monthly_amount or lump_sum, horizon, questions_for_rm); it isn't saved yet.";
 
 /** The lead this call works on: the one saved on the call, else the brief's (call-back). */
 const leadRefOf = (brief: Brief, lead: LeadOnCall | null): string | null => lead?.ref ?? (typeof brief.lead?.ref === "string" && brief.lead.ref ? brief.lead.ref : null);
