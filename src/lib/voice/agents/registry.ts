@@ -9,6 +9,9 @@ import { MSH_AGENTS } from "./msh";
 import { HERO_AGENTS } from "./hero";
 import { ORGANO_AGENTS } from "./organo";
 import { WEALTHMUNSHI_AGENTS } from "./wealthmunshi";
+import { AMREF_AGENTS } from "./amref";
+import { SUNMED_AGENTS } from "./sunmed";
+import { EWR_AGENTS } from "./ewr";
 import { TPA_AGENTS } from "./tpa";
 import { TELEHEALTH_AGENTS } from "./telehealth";
 import { inboundHotlineAgent } from "./inbound-hotline";
@@ -39,7 +42,7 @@ export const interpreterProfile: AgentProfile = {
 };
 
 const PROFILES = new Map<string, AgentProfile>(
-  [appointmentBookingAgent, inboundHotlineAgent, providerLineAgent, claimStatusLineAgent, ...OUTBOUND_AGENTS, ...ASSISTANCE_AGENTS, providerValidationAgent, ...COLLECTION_AGENTS, ...TPA_AGENTS, ...TELEHEALTH_AGENTS, ...MSH_AGENTS, ...HAS_AGENTS, ...CMPDH_AGENTS, ...HERO_AGENTS, ...ORGANO_AGENTS, ...WEALTHMUNSHI_AGENTS, conversationInterpreterAgent, interpreterProfile, internalAssistantAgent].map((p) => [p.id, p])
+  [appointmentBookingAgent, inboundHotlineAgent, providerLineAgent, claimStatusLineAgent, ...OUTBOUND_AGENTS, ...ASSISTANCE_AGENTS, providerValidationAgent, ...COLLECTION_AGENTS, ...TPA_AGENTS, ...TELEHEALTH_AGENTS, ...MSH_AGENTS, ...HAS_AGENTS, ...CMPDH_AGENTS, ...HERO_AGENTS, ...ORGANO_AGENTS, ...WEALTHMUNSHI_AGENTS, ...AMREF_AGENTS, ...SUNMED_AGENTS, ...EWR_AGENTS, conversationInterpreterAgent, interpreterProfile, internalAssistantAgent].map((p) => [p.id, p])
 );
 
 /** Adds profiles (later phases register the hotline and outbound agents). */

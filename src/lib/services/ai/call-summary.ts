@@ -48,6 +48,8 @@ interface CallOutcome {
   gopRequest?: { ref?: string | null; case_number?: string | null; service?: string; estimated_cost?: number; currency?: string };
   medicalUpdate?: { case_number?: string | null; condition?: string };
   invoiceChange?: { case_number?: string | null; reason?: string };
+  /** SunMed's lines: the sentence its record tool wrote for the call card. */
+  sunmedCall?: { summary?: string };
   answeredBy?: string;
   endReason?: string;
 }
@@ -167,7 +169,7 @@ function booking(a: CallOutcome["appointment"]): string {
 }
 
 function handoff(o: CallOutcome, status: string | null | undefined, explained: boolean): string {
-  const who = o.handoff?.target === "doctor" ? "the on-call doctor" : "a case manager";
+  const who = o.handoff?.target === "doctor" ? "the on-call doctor" : o.handoff?.target === "duty_coordinator" ? "the duty coordinator" : "a case manager";
   const why = !explained && o.handoff?.reason ? ` (${clause(o.handoff.reason)})` : "";
   if (o.transferFailed) return `could not reach ${who}, so an urgent call-back was flagged`;
   // Without a phone line (browser sessions) the handoff is a call-back request.
@@ -189,6 +191,7 @@ function coverageSentence(o: CallOutcome): string | null {
 function updateSentences(o: CallOutcome, context: ConversationSummaryContext): string[] {
   const patient = context.patientName ?? null;
   const out: string[] = [];
+  if (o.sunmedCall?.summary) out.push(o.sunmedCall.summary);
 
   const h = o.hospitalUpdate;
   if (h) {
