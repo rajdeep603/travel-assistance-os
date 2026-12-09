@@ -24,6 +24,23 @@ export const env = {
   get xaiVoiceModel(): string {
     return process.env.XAI_VOICE_MODEL || "grok-voice-3.0";
   },
+  /** Sarvam AI key: the second voice engine, for Hindi and India's regional languages. Empty = those calls stay on Grok Voice. */
+  get sarvamApiKey(): string {
+    return process.env.SARVAM_API_KEY ?? "";
+  },
+  /** The chat model behind a Sarvam call: it must call tools. */
+  get sarvamChatModel(): string {
+    return process.env.SARVAM_CHAT_MODEL || "sarvam-105b-conversations";
+  },
+  get sarvamVoiceModel(): string {
+    return process.env.SARVAM_VOICE_MODEL || "bulbul:v3";
+  },
+  get sarvamSpeaker(): string {
+    return process.env.SARVAM_SPEAKER || "priya";
+  },
+  get sarvamReasoningEffort(): string {
+    return process.env.SARVAM_REASONING_EFFORT ?? "";
+  },
   get xaiRealtimeUrl(): string {
     return process.env.XAI_REALTIME_URL || "wss://api.x.ai/v1/realtime";
   },

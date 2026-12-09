@@ -10,7 +10,8 @@ import type { VoiceLeg } from "./legs/types";
 import { voiceLanguage } from "./languages";
 import { monitorBus } from "./monitor";
 import { MULAW_CODEC, NoiseGate, PCM16_CODEC } from "./noise-gate";
-import { XaiRealtimeSession } from "./realtime/xai-session";
+import { XaiRealtimeSession, type RealtimeSessionConfig } from "./realtime/xai-session";
+import { SarvamVoiceSession, sarvamSpeaks } from "./realtime/sarvam-session";
 import { readyTone } from "./tones";
 import { executeTool, realtimeTools } from "./tools/registry";
 import type { ToolContext } from "./tools/types";
@@ -268,11 +269,17 @@ export async function runVoiceSession(params: VoiceSessionParams): Promise<void>
     },
   };
 
-  const session = new XaiRealtimeSession({
-    apiKey: params.model?.apiKey ?? env.xaiApiKey,
-    model: params.model?.name ?? env.xaiVoiceModel,
-    url: params.model?.url ?? env.xaiRealtimeUrl,
-    config: {
+  // The engine of this call. A client asks for Sarvam (Hindi and India's
+  // regional languages) with "_voice_engine" in the brief; anything Sarvam
+  // can't carry (no key, a language it has no voice for) stays on Grok Voice.
+  const openingLanguage = typeof brief?.opening_language === "string" ? brief.opening_language.trim() : null;
+  const callLanguage = language?.name ?? openingLanguage;
+  const askedSarvam = brief?._voice_engine === "sarvam";
+  const useSarvam = askedSarvam && Boolean(env.sarvamApiKey) && sarvamSpeaks(callLanguage) && !params.model;
+  if (askedSarvam && !useSarvam) console.warn(`[voice] ${call.ref} asked for Sarvam but runs on Grok Voice (${env.sarvamApiKey ? `no Sarvam voice for ${callLanguage}` : "SARVAM_API_KEY is missing"})`);
+  else if (useSarvam) console.log(`[voice] ${call.ref} runs on Sarvam (${callLanguage ?? "language detected"})`);
+
+  const sessionConfig: RealtimeSessionConfig = {
       instructions: profile.instructions(
         agentContext(
           call.ref,
@@ -299,8 +306,23 @@ export async function runVoiceSession(params: VoiceSessionParams): Promise<void>
       languageHint: language ? (language.hint === undefined ? language.code : language.hint ?? undefined) : profile.languageHint,
       keyterms: [...DEFAULT_KEYTERMS, ...(profile.keyterms ?? []), ...callKeyterms],
       reasoningEffort: profile.reasoningEffort,
-    },
-  });
+  };
+  const session = useSarvam
+    ? new SarvamVoiceSession({
+        apiKey: env.sarvamApiKey,
+        config: sessionConfig,
+        language: callLanguage,
+        llmModel: env.sarvamChatModel,
+        ttsModel: env.sarvamVoiceModel,
+        speaker: env.sarvamSpeaker,
+        reasoningEffort: env.sarvamReasoningEffort || undefined,
+      })
+    : new XaiRealtimeSession({
+        apiKey: params.model?.apiKey ?? env.xaiApiKey,
+        model: params.model?.name ?? env.xaiVoiceModel,
+        url: params.model?.url ?? env.xaiRealtimeUrl,
+        config: sessionConfig,
+      });
 
   // Re-engage a silent phone caller. Counted from when the agent's audio has
   // finished playing: the model's own idle timer counts from when it finished

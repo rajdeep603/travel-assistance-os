@@ -47,6 +47,11 @@ services:
       # Public API keys ("name:key,name:key"), see src/lib/auth/api-keys.ts.
       API_KEYS: ${API_KEYS:-}
       XAI_API_KEY: ${XAI_API_KEY:-}
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      SARVAM_CHAT_MODEL: ${SARVAM_CHAT_MODEL:-}
+      SARVAM_VOICE_MODEL: ${SARVAM_VOICE_MODEL:-}
+      SARVAM_SPEAKER: ${SARVAM_SPEAKER:-}
+      SARVAM_REASONING_EFFORT: ${SARVAM_REASONING_EFFORT:-}
       XAI_VOICE_MODEL: ${XAI_VOICE_MODEL:-grok-voice-3.0}
       TWILIO_ACCOUNT_SID: ${TWILIO_ACCOUNT_SID:-}
       TWILIO_AUTH_TOKEN: ${TWILIO_AUTH_TOKEN:-}
@@ -102,6 +107,11 @@ services:
     environment:
       DATABASE_URL: postgresql://${POSTGRES_USER:-taap}:${POSTGRES_PASSWORD}@db:5432/${POSTGRES_DB:-taap}?schema=public
       XAI_API_KEY: ${XAI_API_KEY:-}
+      SARVAM_API_KEY: ${SARVAM_API_KEY:-}
+      SARVAM_CHAT_MODEL: ${SARVAM_CHAT_MODEL:-}
+      SARVAM_VOICE_MODEL: ${SARVAM_VOICE_MODEL:-}
+      SARVAM_SPEAKER: ${SARVAM_SPEAKER:-}
+      SARVAM_REASONING_EFFORT: ${SARVAM_REASONING_EFFORT:-}
       XAI_VOICE_MODEL: ${XAI_VOICE_MODEL:-grok-voice-3.0}
       AI_API_KEY: ${AI_API_KEY:-}
       AI_MODEL: ${AI_MODEL:-claude-opus-5-5}
