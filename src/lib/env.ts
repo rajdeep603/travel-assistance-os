@@ -24,6 +24,33 @@ export const env = {
   get xaiVoiceModel(): string {
     return process.env.XAI_VOICE_MODEL || "grok-voice-3.0";
   },
+  /** OpenAI key for GPT Realtime, the other speech-to-speech engine. Empty = it can't be chosen in Settings. */
+  get openaiApiKey(): string {
+    return process.env.OPENAI_API_KEY ?? "";
+  },
+  get openaiRealtimeModel(): string {
+    return process.env.OPENAI_REALTIME_MODEL || "gpt-realtime-2.1";
+  },
+  /** The endpoint, when it isn't OpenAI's own (an Azure OpenAI resource, a proxy). */
+  get openaiRealtimeUrl(): string {
+    return process.env.OPENAI_REALTIME_URL || "wss://api.openai.com/v1/realtime";
+  },
+  /** One OpenAI voice for every agent (marin, cedar…); empty = each agent's voice is mapped. */
+  get openaiVoice(): string {
+    return process.env.OPENAI_VOICE ?? "";
+  },
+  /**
+   * The recogniser that writes down what the caller says. An Azure resource
+   * only has whisper-1 without a deployment of its own (the others answer
+   * "DeploymentNotFound" and the transcript stays empty).
+   */
+  get openaiTranscriptionModel(): string {
+    return process.env.OPENAI_TRANSCRIPTION_MODEL || (/\.azure\.com/i.test(this.openaiRealtimeUrl) ? "whisper-1" : "gpt-4o-transcribe");
+  },
+  /** The voice engine when Settings hasn't chosen one: "xai" (Grok Voice) or "openai" (GPT Realtime). */
+  get voiceEngineDefault(): string {
+    return process.env.VOICE_ENGINE ?? "";
+  },
   /** Sarvam AI key: the second voice engine, for Hindi and India's regional languages. Empty = those calls stay on Grok Voice. */
   get sarvamApiKey(): string {
     return process.env.SARVAM_API_KEY ?? "";

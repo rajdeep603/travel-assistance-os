@@ -1,5 +1,6 @@
 import { json, withErrorHandling } from "@/lib/api";
 import { env } from "@/lib/env";
+import { voiceConfigured } from "@/lib/voice/engine";
 import { getTelephony } from "@/lib/services/telephony";
 import { isAllowedNumber, listApprovedNumbers, normalizeNumber } from "@/lib/services/approved-numbers";
 import { listAgents } from "@/lib/voice/agents/registry";
@@ -36,7 +37,7 @@ export const GET = withErrorHandling(async (req: Request) => {
   const numbers = await listApprovedNumbers();
   return json({
     telephonyConfigured: getTelephony().configured && Boolean(env.publicBaseUrl),
-    voiceConfigured: Boolean(env.xaiApiKey),
+    voiceConfigured: await voiceConfigured(),
     allowedNumbers: numbers.map((n) => n.number),
     numbers,
     agents,

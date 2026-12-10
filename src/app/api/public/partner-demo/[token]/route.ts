@@ -1,5 +1,5 @@
 import { json, withErrorHandling } from "@/lib/api";
-import { env } from "@/lib/env";
+import { voiceConfigured } from "@/lib/voice/engine";
 import { kitOf } from "@/lib/partner-demo/kit";
 import { logPortalEventOnce, portalByToken, portalState, portalUsage, viewerOf } from "@/lib/partner-demo/portal";
 import { knowledge } from "@/lib/partner-demo/views";
@@ -36,7 +36,7 @@ export const GET = withErrorHandling(async (req: Request, { params }: { params: 
     ...base,
     viewer: { name: viewer.name, company: viewer.company },
     usage: await portalUsage(portal),
-    voiceAvailable: Boolean(env.xaiApiKey),
+    voiceAvailable: await voiceConfigured(),
     knowledge: knowledge(),
   });
 });

@@ -1119,6 +1119,15 @@ model ApprovedNumber {
   createdAt DateTime @default(now())
 }
 
+/// A workspace setting chosen in the app (Settings), read by the app and the
+/// voice gateway alike: e.g. "voice.engine" = which voice model runs the agents.
+model AppSetting {
+  key       String   @id
+  value     Json
+  updatedBy String?
+  updatedAt DateTime @updatedAt
+}
+
 /// A private, time-limited demo for one prospect (a partner's CTO studying the
 /// product before a partnership call): a token link with fixed scenarios, a
 /// voice-minute budget, an expiry and a usage log. Content comes from a kit

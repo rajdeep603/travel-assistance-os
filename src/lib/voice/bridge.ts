@@ -10,7 +10,8 @@ import type { VoiceLeg } from "./legs/types";
 import { voiceLanguage } from "./languages";
 import { monitorBus } from "./monitor";
 import { MULAW_CODEC, NoiseGate, PCM16_CODEC } from "./noise-gate";
-import { XaiRealtimeSession, type RealtimeSessionConfig } from "./realtime/xai-session";
+import type { RealtimeSessionConfig } from "./realtime/xai-session";
+import { activeVoiceEngine, createSpeechSession, isVoiceEngine } from "./engine";
 import { SarvamVoiceSession, sarvamSpeaks } from "./realtime/sarvam-session";
 import { readyTone } from "./tones";
 import { executeTool, realtimeTools } from "./tools/registry";
@@ -269,15 +270,23 @@ export async function runVoiceSession(params: VoiceSessionParams): Promise<void>
     },
   };
 
-  // The engine of this call. A client asks for Sarvam (Hindi and India's
-  // regional languages) with "_voice_engine" in the brief; anything Sarvam
-  // can't carry (no key, a language it has no voice for) stays on Grok Voice.
+  // The engine of this call: the workspace's choice in Settings (Grok Voice or
+  // GPT Realtime), unless the call's brief names one in "_voice_engine". A
+  // client asks for Sarvam (Hindi and India's regional languages) the same
+  // way; anything Sarvam can't carry (no key, a language it has no voice for)
+  // stays on the workspace's engine. A connection override (tests, probes)
+  // is a Grok Voice endpoint.
   const openingLanguage = typeof brief?.opening_language === "string" ? brief.opening_language.trim() : null;
   const callLanguage = language?.name ?? openingLanguage;
-  const askedSarvam = brief?._voice_engine === "sarvam";
+  const asked = brief?._voice_engine;
+  const askedSarvam = asked === "sarvam";
   const useSarvam = askedSarvam && Boolean(env.sarvamApiKey) && sarvamSpeaks(callLanguage) && !params.model;
-  if (askedSarvam && !useSarvam) console.warn(`[voice] ${call.ref} asked for Sarvam but runs on Grok Voice (${env.sarvamApiKey ? `no Sarvam voice for ${callLanguage}` : "SARVAM_API_KEY is missing"})`);
+  const askedKey = asked === "openai" ? env.openaiApiKey : env.xaiApiKey;
+  const engine = params.model ? "xai" : isVoiceEngine(asked) && askedKey ? asked : await activeVoiceEngine();
+  const engineLabel = engine === "openai" ? "GPT Realtime" : "Grok Voice";
+  if (askedSarvam && !useSarvam) console.warn(`[voice] ${call.ref} asked for Sarvam but runs on ${engineLabel} (${env.sarvamApiKey ? `no Sarvam voice for ${callLanguage}` : "SARVAM_API_KEY is missing"})`);
   else if (useSarvam) console.log(`[voice] ${call.ref} runs on Sarvam (${callLanguage ?? "language detected"})`);
+  else console.log(`[voice] ${call.ref} runs on ${engineLabel}`);
 
   const sessionConfig: RealtimeSessionConfig = {
       instructions: profile.instructions(
@@ -317,12 +326,7 @@ export async function runVoiceSession(params: VoiceSessionParams): Promise<void>
         speaker: env.sarvamSpeaker,
         reasoningEffort: env.sarvamReasoningEffort || undefined,
       })
-    : new XaiRealtimeSession({
-        apiKey: params.model?.apiKey ?? env.xaiApiKey,
-        model: params.model?.name ?? env.xaiVoiceModel,
-        url: params.model?.url ?? env.xaiRealtimeUrl,
-        config: sessionConfig,
-      });
+    : createSpeechSession(engine, sessionConfig, params.model);
 
   // Re-engage a silent phone caller. Counted from when the agent's audio has
   // finished playing: the model's own idle timer counts from when it finished

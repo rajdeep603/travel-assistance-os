@@ -10,7 +10,7 @@ import type { VoiceLeg } from "./legs/types";
 import { INTERPRETER_LANGUAGES, interpreterOpening, interpreterPrompt, languageHintOf } from "./interpreter-prompt";
 import { monitorBus } from "./monitor";
 import { NoiseGate, PCM16_CODEC } from "./noise-gate";
-import { XaiRealtimeSession } from "./realtime/xai-session";
+import { activeVoiceEngine, createSpeechSession, type SpeechSession } from "./engine";
 
 // ---------------------------------------------------------------------------
 // Live interpreter bridge: a case manager (browser, English unless an API
@@ -129,7 +129,7 @@ export async function joinAsHospital(
   await maybeStart(bridge, model);
 }
 
-const sessionsOf = new Map<string, { ab: XaiRealtimeSession; ba: XaiRealtimeSession; transcript: (ChatMessage & { side: string; original?: string })[]; startedAt: number }>();
+const sessionsOf = new Map<string, { ab: SpeechSession; ba: SpeechSession; transcript: (ChatMessage & { side: string; original?: string })[]; startedAt: number }>();
 
 async function maybeStart(bridge: PendingBridge, model?: InterpreterModel): Promise<void> {
   if (bridge.started || !bridge.manager || !bridge.hospital) return;
@@ -140,35 +140,27 @@ async function maybeStart(bridge: PendingBridge, model?: InterpreterModel): Prom
   const managerLang = INTERPRETER_LANGUAGES[bridge.managerLanguage] ?? "English";
   const hospitalLang = INTERPRETER_LANGUAGES[bridge.hospitalLanguage] ?? "Turkish";
 
-  const common = {
-    apiKey: model?.apiKey ?? env.xaiApiKey,
-    model: model?.name ?? env.xaiVoiceModel,
-    url: model?.url ?? env.xaiRealtimeUrl,
-  };
-  const ab = new XaiRealtimeSession({
-    ...common,
-    config: {
-      instructions: interpreterPrompt(managerLang, hospitalLang, bridge.context),
-      voice: "ara",
-      input: manager.format,
-      output: hospital.format,
-      languageHint: languageHintOf(bridge.managerLanguage),
-      ...(bridge.keyterms.length ? { keyterms: bridge.keyterms } : {}),
-      reasoningEffort: "none",
-    },
-  });
-  const ba = new XaiRealtimeSession({
-    ...common,
-    config: {
-      instructions: interpreterPrompt(hospitalLang, managerLang, bridge.context),
-      voice: "eve",
-      input: hospital.format,
-      output: manager.format,
-      languageHint: languageHintOf(bridge.hospitalLanguage),
-      ...(bridge.keyterms.length ? { keyterms: bridge.keyterms } : {}),
-      reasoningEffort: "none",
-    },
-  });
+  // The workspace's voice model (Settings) translates both directions; a
+  // connection override (tests, probes) is a Grok Voice endpoint.
+  const engine = model ? "xai" : await activeVoiceEngine();
+  const ab = createSpeechSession(engine, {
+    instructions: interpreterPrompt(managerLang, hospitalLang, bridge.context),
+    voice: "ara",
+    input: manager.format,
+    output: hospital.format,
+    languageHint: languageHintOf(bridge.managerLanguage),
+    ...(bridge.keyterms.length ? { keyterms: bridge.keyterms } : {}),
+    reasoningEffort: "none",
+  }, model);
+  const ba = createSpeechSession(engine, {
+    instructions: interpreterPrompt(hospitalLang, managerLang, bridge.context),
+    voice: "eve",
+    input: hospital.format,
+    output: manager.format,
+    languageHint: languageHintOf(bridge.hospitalLanguage),
+    ...(bridge.keyterms.length ? { keyterms: bridge.keyterms } : {}),
+    reasoningEffort: "none",
+  }, model);
   const state = { ab, ba, transcript: [] as (ChatMessage & { side: string; original?: string })[], startedAt: Date.now() };
   sessionsOf.set(bridge.bridgeId, state);
 
@@ -216,7 +208,7 @@ async function maybeStart(bridge: PendingBridge, model?: InterpreterModel): Prom
         hospital: hospital.format.type === "audio/pcmu" ? new NoiseGate({ relative: INTERPRETER_RELATIVE }) : null,
       }
     : { manager: null, hospital: null };
-  const feed = (gate: NoiseGate | null, session: XaiRealtimeSession) => (b64: string) => {
+  const feed = (gate: NoiseGate | null, session: SpeechSession) => (b64: string) => {
     if (!gate) return session.appendAudio(b64);
     for (const frame of gate.process(Buffer.from(b64, "base64"))) session.appendAudio(frame.toString("base64"));
   };
@@ -226,8 +218,8 @@ async function maybeStart(bridge: PendingBridge, model?: InterpreterModel): Prom
   // decides not to translate still has to answer, and does so with a note like
   // "(no response)" or "(silencio)", which must never be spoken to anyone.
   /** Sessions whose current response the relay cancelled on purpose (a note, not a translation). */
-  const mutedOnPurpose = new Set<XaiRealtimeSession>();
-  const relay = (session: XaiRealtimeSession, listener: VoiceLeg) => {
+  const mutedOnPurpose = new Set<SpeechSession>();
+  const relay = (session: SpeechSession, listener: VoiceLeg) => {
     let held: string[] = [];
     let text = "";
     let state: "waiting" | "speaking" | "muted" = "waiting";
@@ -291,7 +283,7 @@ async function maybeStart(bridge: PendingBridge, model?: InterpreterModel): Prom
     gates.manager?.setStrict(on);
     gates.hospital?.setStrict(on);
   };
-  const track = (name: "ab" | "ba", session: XaiRealtimeSession, listener: VoiceLeg) => {
+  const track = (name: "ab" | "ba", session: SpeechSession, listener: VoiceLeg) => {
     let seq = 0;
     session.on("response_started", () => {
       seq += 1;

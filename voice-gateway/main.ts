@@ -25,7 +25,7 @@ const gateway = createGateway({
 });
 
 gateway.server.listen(port, () => {
-  console.log(`[gateway] listening on :${port}${process.env.XAI_API_KEY ? "" : " (XAI_API_KEY not set: voice sessions will fail)"}`);
+  console.log(`[gateway] listening on :${port}${process.env.XAI_API_KEY || process.env.OPENAI_API_KEY ? "" : " (neither XAI_API_KEY nor OPENAI_API_KEY is set: voice sessions will fail)"}`);
 });
 
 // Calls a killed predecessor left open would show "In progress" for ever.

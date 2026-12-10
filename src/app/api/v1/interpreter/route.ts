@@ -5,7 +5,7 @@ import { json, withErrorHandling } from "@/lib/api";
 import { requireApiCaller } from "@/lib/auth/api-keys";
 import { gatewaySecret, signToken } from "@/lib/auth/tokens";
 import { prisma } from "@/lib/db";
-import { env } from "@/lib/env";
+import { voiceConfigured } from "@/lib/voice/engine";
 import { ApiError, badRequest } from "@/lib/errors";
 import { withRef } from "@/lib/refs";
 import { placeOutboundCall } from "@/lib/services/outbound-calls";
@@ -41,7 +41,7 @@ const Body = z.object({
  */
 export const POST = withErrorHandling(async (req: Request) => {
   const caller = await requireApiCaller(req);
-  if (!env.xaiApiKey) throw new ApiError("Voice is not configured on this server (XAI_API_KEY is missing).", 503, "VOICE_NOT_CONFIGURED");
+  if (!(await voiceConfigured())) throw new ApiError("Voice is not configured on this server (the voice model's API key is missing).", 503, "VOICE_NOT_CONFIGURED");
   const body = Body.parse(await req.json().catch(() => ({})));
   const known = (c: string | undefined) => (c && INTERPRETER_LANGUAGES[c] ? c : c === "es" ? "es-ES" : null);
   const managerCode = body.managerLanguage ? known(body.managerLanguage) : "en";

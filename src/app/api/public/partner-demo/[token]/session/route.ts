@@ -3,7 +3,7 @@ import { z } from "zod";
 import { json, withErrorHandling } from "@/lib/api";
 import { gatewaySecret, signToken } from "@/lib/auth/tokens";
 import { prisma } from "@/lib/db";
-import { env } from "@/lib/env";
+import { voiceConfigured } from "@/lib/voice/engine";
 import { ApiError, badRequest } from "@/lib/errors";
 import { withRef } from "@/lib/refs";
 import { kitOf, scenarioOf } from "@/lib/partner-demo/kit";
@@ -38,7 +38,7 @@ export const POST = withErrorHandling(async (req: Request, { params }: { params:
   if (!kit || !scenario || scenario.kind !== "voice" || !scenario.agentId) throw badRequest("Unknown scenario.");
   const profile = getAgent(scenario.agentId);
   if (!profile) throw badRequest("Unknown scenario.");
-  if (!env.xaiApiKey) throw new ApiError("Voice is not available on this server right now.", 503, "VOICE_NOT_CONFIGURED");
+  if (!(await voiceConfigured())) throw new ApiError("Voice is not available on this server right now.", 503, "VOICE_NOT_CONFIGURED");
 
   const usage = await portalUsage(portal);
   if (usage.remainingSeconds < MIN_SESSION_SECONDS) {

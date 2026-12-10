@@ -4,7 +4,7 @@ import { json, withErrorHandling } from "@/lib/api";
 import { getOperator } from "@/lib/auth/session";
 import { gatewaySecret, signToken } from "@/lib/auth/tokens";
 import { prisma } from "@/lib/db";
-import { env } from "@/lib/env";
+import { voiceConfigured } from "@/lib/voice/engine";
 import { ApiError, badRequest, notFound } from "@/lib/errors";
 import { withRef } from "@/lib/refs";
 import { placeOutboundCall } from "@/lib/services/outbound-calls";
@@ -25,7 +25,7 @@ const Body = z.object({
  * two translation sessions once the hospital answers.
  */
 export const POST = withErrorHandling(async (req: Request) => {
-  if (!env.xaiApiKey) throw new ApiError("Voice is not configured on this server (XAI_API_KEY is missing).", 503, "VOICE_NOT_CONFIGURED");
+  if (!(await voiceConfigured())) throw new ApiError("Voice is not configured on this server (the voice model's API key is missing).", 503, "VOICE_NOT_CONFIGURED");
   const body = Body.parse(
     await req.json().catch(() => {
       throw badRequest("Expected JSON { caseId, hospitalNumber, hospitalLanguage }.");

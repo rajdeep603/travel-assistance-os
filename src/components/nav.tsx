@@ -25,6 +25,7 @@ import {
   Stethoscope,
   Wallet,
   X,
+  Settings,
 } from "lucide-react";
 import { BrandLogo } from "@/components/brand";
 import { T } from "@/components/i18n";
@@ -73,6 +74,7 @@ export const NAV_SECTIONS = [
       { href: "/partner-demos", label: "Partner demos", icon: KeyRound },
       { href: "/trust", label: "Trust & Integration", icon: ShieldCheck },
       { href: "/developers", label: "Developers (API)", icon: Code2 },
+      { href: "/settings", label: "Settings", icon: Settings },
     ],
   },
 ];
